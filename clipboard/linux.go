@@ -20,13 +20,13 @@ type offer struct {
 	mimes []string
 }
 
-type ClipboardListener struct {
+type Listener struct {
 	offers map[uint32]*offer
-	callback ClipboardChangeCallback
+	callback ContentChangeCallback
 	display *wlturbo.Display
 }
 
-func (ctx *ClipboardListener) Start() error {
+func (ctx *Listener) Start() error {
 	for {
 		if err := ctx.display.Dispatch(); err != nil {
 			return utils.ErrorWithInfo("display.Dispatch()", err)
@@ -34,13 +34,13 @@ func (ctx *ClipboardListener) Start() error {
 	}
 }
 
-func NewClipboardListener(callback ClipboardChangeCallback) (*ClipboardListener, error) {
+func NewListener(callback ContentChangeCallback) (*Listener, error) {
 	display, err := wl.Connect("")
 	if err != nil {
 		return nil, utils.ErrorWithInfo("wl.Connect()", err)
 	}
 
-	ctx := &ClipboardListener{
+	ctx := &Listener{
 		offers: make(map[uint32]*offer),
 		callback: callback,
 		display: display,
@@ -86,7 +86,7 @@ func NewClipboardListener(callback ClipboardChangeCallback) (*ClipboardListener,
 	return ctx, nil
 }
 
-func (ctx *ClipboardListener) onDataOffer(proxy *extdatacontrol.ExtDataControlOffer) {
+func (ctx *Listener) onDataOffer(proxy *extdatacontrol.ExtDataControlOffer) {
 	offer := &offer{
 		proxy: proxy,
 	}
@@ -98,7 +98,7 @@ func (ctx *ClipboardListener) onDataOffer(proxy *extdatacontrol.ExtDataControlOf
 	})
 }
 
-func (ctx *ClipboardListener) onSelection(id uint32) {
+func (ctx *Listener) onSelection(id uint32) {
 	if id == 0 {
 		return
 	}
@@ -118,7 +118,7 @@ func (ctx *ClipboardListener) onSelection(id uint32) {
 	}
 }
 
-func (ctx *ClipboardListener) readDataOffer(offer *offer) (string, []byte, /* error */) {
+func (ctx *Listener) readDataOffer(offer *offer) (string, []byte, /* error */) {
 	mimeType := offer.mimes[0]
 
 	fds := []int{0, 0}

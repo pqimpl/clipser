@@ -7,7 +7,7 @@ import (
 )
 
 func main() {
-	listener, err := clipboard.NewClipboardListener(func(mime string, content []byte) {
+	listener, err := clipboard.NewListener(func(mime string, content []byte) {
 		fmt.Println(mime, string(content))
 	})
 	if err != nil {
