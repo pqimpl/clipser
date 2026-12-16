@@ -1,7 +1,8 @@
 package clipboard
 
-// TODO(vi): Add windows support
 // TOOD(vi): Move to custom MIME types
-// TODO(vi): Add functions to write clipboard content in linux and windows
+// TODO(vi): Add functions to write clipboard content in linux
+// TODO(vi): Handle multiple formats?
+// TODO(vi): Add functions to write clipboard content in windows
 
 type ContentChangeCallback func(mime string, content []byte)

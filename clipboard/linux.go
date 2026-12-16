@@ -26,9 +26,9 @@ type Listener struct {
 	display *wlturbo.Display
 }
 
-func (ctx *Listener) Start() error {
+func (listener *Listener) Start() error {
 	for {
-		if err := ctx.display.Dispatch(); err != nil {
+		if err := listener.display.Dispatch(); err != nil {
 			return utils.ErrorWithInfo("display.Dispatch()", err)
 		}
 	}
@@ -40,7 +40,7 @@ func NewListener(callback ContentChangeCallback) (*Listener, error) {
 		return nil, utils.ErrorWithInfo("wl.Connect()", err)
 	}
 
-	ctx := &Listener{
+	listener := &Listener{
 		offers: make(map[uint32]*offer),
 		callback: callback,
 		display: display,
@@ -80,45 +80,47 @@ func NewListener(callback ContentChangeCallback) (*Listener, error) {
 		return nil, utils.ErrorWithInfo("manager.GetDataDevice()", err)
 	}
 
-	device.OnDataOffer(ctx.onDataOffer)
-	device.OnSelection(ctx.onSelection)
+	device.OnDataOffer(listener.onDataOffer)
+	device.OnSelection(listener.onSelection)
 
-	return ctx, nil
+	return listener, nil
 }
 
-func (ctx *Listener) onDataOffer(proxy *extdatacontrol.ExtDataControlOffer) {
+func (listener *Listener) onDataOffer(proxy *extdatacontrol.ExtDataControlOffer) {
 	offer := &offer{
 		proxy: proxy,
 	}
 
-	ctx.offers[proxy.ID()] = offer
+	listener.offers[proxy.ID()] = offer
 
 	proxy.OnOffer(func(mime string) {
 		offer.mimes = append(offer.mimes, mime)
 	})
 }
 
-func (ctx *Listener) onSelection(id uint32) {
+func (listener *Listener) onSelection(id uint32) {
 	if id == 0 {
 		return
 	}
 
-	offer, ok := ctx.offers[id]
+	offer, ok := listener.offers[id]
 	if !ok {
 		// TODO(vi): Log, no such data offer
 		return
 	}
 
-	mime, content := ctx.readDataOffer(offer)
-	ctx.callback(mime, content)
+	mime, content := listener.readDataOffer(offer)
+	listener.callback(mime, content)
 
-	delete(ctx.offers, id)
+	delete(listener.offers, id)
 	if err := offer.proxy.Destroy(); err != nil {
 		// TODO(vi): Log, could not destroy data offer
 	}
 }
 
-func (ctx *Listener) readDataOffer(offer *offer) (string, []byte, /* error */) {
+// TODO(vi): Error handling?
+func (listener *Listener) readDataOffer(offer *offer) (string, []byte, /* error */) {
+	// TODO(vi): Handle multiple formats?
 	mimeType := offer.mimes[0]
 
 	fds := []int{0, 0}
